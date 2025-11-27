@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medusa Nextgen Display | POS System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #7000ff;
+            --secondary: #00f2ff;
+            --bg: #0b0b14;
+            --panel: #151525;
+            --text: #ffffff;
+            --accent: #ff0055;
+            --warning: #ff9d00;
+        }
+
+        * { box-sizing: border-box; font-family: 'Rajdhani', sans-serif; }
+        
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 90px;
+            background: #090910;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 30px;
+            border-right: 1px solid #333;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: #555;
+            font-size: 28px;
+            margin-bottom: 40px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--secondary);
+            text-shadow: 0 0 10px var(--secondary);
+        }
+
+        .nav-btn.active::after {
+            content: '';
+            position: absolute;
+            right: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 5px;
+            height: 30px;
+            background: var(--secondary);
+            border-radius: 5px 0 0 5px;
+        }
+
+        /* --- MAIN AREA --- */
+        .main-content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            background: radial-gradient(circle at top right, #1a1a40 0%, var(--bg) 60%);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+        }
+
+        h1 { margin: 0; font-weight: 700; font-size: 28px; letter-spacing: 1px; }
+        h1 span { color: var(--secondary); }
+        
+        .section { display: none; animation: slideUp 0.4s ease; }
+        .section.active { display: block; }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- GRID & CARDS --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #1a1a2e, #161625);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.3s;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover { 
+            transform: translateY(-5px); 
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(112, 0, 255, 0.3);
+        }
+        
+        .icon-box {
+            font-size: 40px;
+            margin-bottom: 15px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            color: var(--secondary);
+        }
+
+        .price {
+            display: block;
+            margin-top: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .badge-import {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--warning);
+            color: black;
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(255, 157, 0, 0.5);
+        }
+
+        /* --- INPUTS --- */
+        input, select {
+            width: 100%;
+            padding: 15px;
+            background: #0f0f18;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        input:focus { outline: none; border-color: var(--secondary); }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary), #9d00ff);
+            color: white;
+            box-shadow: 0 4px 15px rgba(112, 0, 255, 0.4);
+        }
+        .btn-primary:hover { filter: brightness(1.2); }
+
+        .btn-danger { background: #ff3b3b; color: white; margin-top: 5px; padding: 8px; font-size: 12px; }
+
+        /* --- CART SIDEBAR --- */
+        .cart-panel {
+            width: 360px;
+            background: var(--panel);
+            padding: 25px;
+            border-left: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.5);
+        }
+
+        .cart-list { flex: 1; overflow-y: auto; margin: 20px 0; }
+        
+        .cart-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid var(--secondary);
+        }
+
+        /* --- MODAL --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #1a1a2e;
+            padding: 40px;
+            border-radius: 20px;
+            width: 450px;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 50px rgba(112, 0, 255, 0.2);
+        }
+
+        /* --- INVOICE PRINT --- */
+        #invoice-print { display: none; }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #invoice-print, #invoice-print * { visibility: visible; }
+            #invoice-print { 
+                position: absolute; left: 0; top: 0; width: 100%; 
+                display: block; padding: 20px; color: black; background: white; 
+                font-family: 'Courier New', Courier, monospace;
+            }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <button class="nav-btn active" onclick="nav('pos')"><i class="fas fa-cash-register"></i></button>
+        <button class="nav-btn" onclick="nav('inventory')"><i class="fas fa-box-open"></i></button>
+        <button class="nav-btn" onclick="nav('history')"><i class="fas fa-history"></i></button>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <h1>MEDUSA <span>NEXTGEN</span> DISPLAY</h1>
+            <div style="text-align: right;">
+                <small style="color: #888;">System Date</small><br>
+                <span id="sysDate" style="font-weight: bold;"></span>
+            </div>
+        </header>
+
+        <div id="pos" class="section active">
+            <h2 style="color: var(--secondary);">Select Items</h2>
+            <div class="grid" id="posGrid"></div>
+        </div>
+
+        <div id="inventory" class="section">
+            <h2 style="color: var(--secondary);">Add New Stock</h2>
+            <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                <input type="text" id="newProdName" placeholder="Item Name (e.g. iPhone 14 Pro Max Display)">
+                <input type="number" id="newProdPrice" placeholder="Selling Price (LKR)">
+                
+                <label style="color: #888; font-size: 14px;">Stock Status:</label>
+                <select id="newProdType">
+                    <option value="stock">In Stock (Available Now)</option>
+                    <option value="import">Import (Needs 14 Days)</option>
+                </select>
+
+                <button class="btn-primary" onclick="addNewProduct()">Add to System</button>
+            </div>
+            
+            <h3>Current Inventory</h3>
+            <div class="grid" id="invGrid"></div>
+        </div>
+
+        <div id="history" class="section">
+            <h2 style="color: var(--secondary);">Order History</h2>
+            <div class="grid" id="historyGrid"></div>
+        </div>
+    </div>
+
+    <div class="cart-panel">
+        <h2 style="margin: 0;">Current Cart</h2>
+        <div class="cart-list" id="cartList">
+            <p style="text-align: center; color: #555; margin-top: 50px;">No items selected</p>
+        </div>
+        <div style="border-top: 1px solid #333; padding-top: 20px;">
+            <div style="display: flex; justify-content: space-between; font-size: 20px; margin-bottom: 20px;">
+                <span>Total:</span>
+                <span style="color: var(--secondary);" id="cartTotal">0.00</span>
+            </div>
+            <button class="btn-primary" onclick="openCheckout()">Checkout</button>
+            <button style="background: #333; color: #fff; margin-top: 10px;" onclick="clearCart()">Clear Cart</button>
+        </div>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top: 0; color: var(--secondary);">Finalize Order</h2>
+            
+            <label>Customer Name</label>
+            <input type="text" id="cName" placeholder="Enter name">
+            
+            <label>Phone Number</label>
+            <input type="text" id="cPhone" placeholder="07XXXXXXXX">
+
+            <label>Order Type</label>
+            <select id="cType" onchange="checkType()">
+                <option value="Store Sale">Store Sale (In Stock)</option>
+                <option value="Import Order">Import Order (14 Days)</option>
+            </select>
+            <small id="typeWarning" style="color: var(--warning); display:none;">* Contains Import Items!</small>
+
+            <div id="advanceBox" style="display: none; background: rgba(255,165,0,0.1); padding: 10px; border-radius: 5px; margin-bottom: 15px; border: 1px solid orange; margin-top: 10px;">
+                <label style="color: orange;">Advance Amount (LKR)</label>
+                <input type="number" id="cAdvance" placeholder="Enter advance..." oninput="calcBalance()">
+                <div style="display: flex; justify-content: space-between; font-weight: bold;">
+                    <span>Balance Due:</span>
+                    <span id="cBalance" style="color: var(--secondary);">0.00</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-primary" onclick="processSale()">Confirm & Print</button>
+                <button style="background: #333; color: white;" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="invoice-print">
+        <center>
+            <h2 style="margin:0;">MEDUSA NEXTGEN DISPLAY</h2>
+            <p style="margin: 5px 0 15px 0; font-size: 12px;">
+                185/12, Swashakthi Place, Niwanthidiya, Piliyandala<br>
+                Hotline: 0713093767
+            </p>
+            <hr style="border-top: 1px dashed #000;">
+        </center>
+        
+        <div style="font-size: 12px; margin: 10px 0;">
+            <p><strong>Receipt #:</strong> <span id="pId"></span></p>
+            <p><strong>Date:</strong> <span id="pDate"></span></p>
+            <p><strong>Customer:</strong> <span id="pCust"></span></p>
+            <p><strong>Type:</strong> <span id="pType"></span></p>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead style="border-bottom: 1px solid #000;">
+                <tr><th style="text-align: left;">Item</th><th style="text-align: right;">Price</th></tr>
+            </thead>
+            <tbody id="pItems"></tbody>
+        </table>
+
+        <div style="text-align: right; margin-top: 15px; font-size: 14px;">
+            <p><strong>Total: <span id="pTotal"></span></strong></p>
+            <div id="pAdvanceSection" style="display:none;">
+                <p>Advance: <span id="pAdvance"></span></p>
+                <p>Balance Due: <span id="pBalance"></span></p>
+            </div>
+        </div>
+
+        <center style="margin-top: 30px; font-size: 11px;">
+            <p id="pNote"></p>
+            <p>*** Thank You Come Again ***</p>
+            <p>System by Medusa Nextgen</p>
+        </center>
+    </div>
+
+    <script>
+        // --- DATABASE ---
+        let db = JSON.parse(localStorage.getItem('medusaDB')) || {
+            products: [
+                { id: 1, name: "iPhone X Display", price: 12000, type: "stock", icon: "fa-mobile-alt" },
+                { id: 2, name: "Samsung S20 Glass", price: 8500, type: "stock", icon: "fa-glass-martini" },
+            ],
+            orders: []
+        };
+        let cart = [];
+
+        // --- INIT ---
+        window.onload = () => {
+            document.getElementById('sysDate').innerText = new Date().toLocaleDateString();
+            refreshUI();
+        };
+
+        function saveDB() {
+            localStorage.setItem('medusaDB', JSON.stringify(db));
+            refreshUI();
+        }
+
+        // --- NAVIGATION ---
+        function nav(id) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // --- UI RENDERING ---
+        function refreshUI() {
+            const posGrid = document.getElementById('posGrid');
+            const invGrid = document.getElementById('invGrid');
+            posGrid.innerHTML = '';
+            invGrid.innerHTML = '';
+
+            db.products.forEach(p => {
+                // Determine Badge
+                const badge = p.type === 'import' ? '<span class="badge-import">IMPORT</span>' : '';
+                const styleBorder = p.type === 'import' ? 'border: 1px solid var(--warning);' : '';
+
+                // POS Card
+                posGrid.innerHTML += `
+                    <div class="card" onclick="addToCart(${p.id})" style="${styleBorder}">
+                        ${badge}
+                        <div class="icon-box"><i class="fas ${p.icon || 'fa-box'}"></i></div>
+                        <div>${p.name}</div>
+                        <span class="price">Rs. ${p.price.toLocaleString()}</span>
+                    </div>
+                `;
+                // Inventory Card
+                invGrid.innerHTML += `
+                    <div class="card">
+                        <div style="font-weight:bold;">${p.name}</div>
+                        <div style="color:var(--secondary);">Rs. ${p.price}</div>
+                        <div style="color: #888; font-size: 12px; margin: 5px 0;">
+                            ${p.type === 'import' ? 'Type: Import' : 'Type: In Stock'}
+                        </div>
+                        <button class="btn-danger" onclick="delProd(${p.id})">Remove</button>
+                    </div>
+                `;
+            });
+
+            // History
+            const histGrid = document.getElementById('historyGrid');
+            histGrid.innerHTML = '';
+            db.orders.slice().reverse().forEach(o => {
+                histGrid.innerHTML += `
+                    <div class="card" style="text-align: left; font-size: 0.9em;">
+                        <div style="color: #888;">#${o.id} | ${o.date}</div>
+                        <div style="font-weight: bold; font-size: 1.1em; margin: 5px 0;">${o.customer}</div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Total:</span>
+                            <span>Rs. ${o.total.toLocaleString()}</span>
+                        </div>
+                        <div style="color: ${o.type === 'Import Order' ? 'orange' : 'var(--secondary)'}; margin-top: 5px;">
+                            ${o.type}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- PRODUCT ACTIONS ---
+        function addNewProduct() {
+            const name = document.getElementById('newProdName').value;
+            const price = document.getElementById('newProdPrice').value;
+            const type = document.getElementById('newProdType').value;
+
+            if(!name || !price) return alert("Fill all fields");
+
+            db.products.push({
+                id: Date.now(),
+                name: name,
+                price: parseFloat(price),
+                type: type, // 'stock' or 'import'
+                icon: 'fa-microchip'
+            });
+            document.getElementById('newProdName').value = '';
+            document.getElementById('newProdPrice').value = '';
+            saveDB();
+        }
+
+        function delProd(id) {
+            if(confirm("Delete this item?")) {
+                db.products = db.products.filter(p => p.id !== id);
+                saveDB();
+            }
+        }
+
+        // --- CART ACTIONS ---
+        function addToCart(id) {
+            const prod = db.products.find(p => p.id === id);
+            cart.push(prod);
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const list = document.getElementById('cartList');
+            const totalEl = document.getElementById('cartTotal');
+            list.innerHTML = '';
+            let total = 0;
+
+            if(cart.length === 0) list.innerHTML = '<p style="text-align: center; color: #555; margin-top: 50px;">Cart Empty</p>';
+
+            cart.forEach((item, idx) => {
+                total += item.price;
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <div>
+                            <div>${item.name}</div>
+                            <small style="color:#aaa;">Rs. ${item.price}</small>
+                            ${item.type === 'import' ? '<small style="color:orange; display:block;">(Import)</small>' : ''}
+                        </div>
+                        <i class="fas fa-times" style="cursor:pointer; color: var(--accent);" onclick="cart.splice(${idx},1); updateCartUI()"></i>
+                    </div>
+                `;
+            });
+            totalEl.innerText = total.toLocaleString() + ' LKR';
+        }
+
+        // --- CHECKOUT ---
+        function openCheckout() {
+            if(cart.length === 0) return alert("Cart is empty");
+            
+            // Auto-detect import items
+            const hasImport = cart.some(item => item.type === 'import');
+            const select = document.getElementById('cType');
+            const warning = document.getElementById('typeWarning');
+
+            if(hasImport) {
+                select.value = 'Import Order';
+                warning.style.display = 'block';
+            } else {
+                select.value = 'Store Sale';
+                warning.style.display = 'none';
+            }
+
+            document.getElementById('modal').style.display = 'flex';
+            checkType(); 
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function checkType() {
+            const type = document.getElementById('cType').value;
+            const advBox = document.getElementById('advanceBox');
+            if(type === 'Import Order') {
+                advBox.style.display = 'block';
+            } else {
+                advBox.style.display = 'none';
+                document.getElementById('cAdvance').value = '';
+                document.getElementById('cBalance').innerText = '0.00';
+            }
+        }
+
+        function calcBalance() {
+            const total = cart.reduce((a,b) => a + b.price, 0);
+            const adv = parseFloat(document.getElementById('cAdvance').value) || 0;
+            document.getElementById('cBalance').innerText = (total - adv).toLocaleString();
+        }
+
+        function processSale() {
+            const name = document.getElementById('cName').value;
+            const phone = document.getElementById('cPhone').value;
+            const type = document.getElementById('cType').value;
+            
+            if(!name) return alert("Customer Name Required");
+
+            const total = cart.reduce((a,b) => a + b.price, 0);
+            const advance = parseFloat(document.getElementById('cAdvance').value) || 0;
+            const balance = total - advance;
+
+            // Date Calculation
+            const today = new Date();
+            let note = "";
+            let dueDate = "";
+            
+            if(type === 'Import Order') {
+                const futureDate = new Date(today);
+                futureDate.setDate(today.getDate() + 14); 
+                dueDate = futureDate.toLocaleDateString();
+                note = `IMPORT ORDER: Please allow 14 Working Days.\nExpected: ${dueDate}`;
+            }
+
+            const order = {
+                id: Date.now().toString().slice(-6),
+                date: today.toLocaleString(),
+                customer: name,
+                phone: phone,
+                items: [...cart],
+                total: total,
+                type: type,
+                advance: advance,
+                balance: balance,
+                note: note
+            };
+
+            db.orders.push(order);
+            saveDB();
+            printReceipt(order);
+            
+            cart = [];
+            updateCartUI();
+            closeModal();
+            document.getElementById('cName').value = '';
+            document.getElementById('cPhone').value = '';
+        }
+
+        function printReceipt(order) {
+            document.getElementById('pId').innerText = order.id;
+            document.getElementById('pDate').innerText = order.date;
+            document.getElementById('pCust').innerText = `${order.customer} (${order.phone})`;
+            document.getElementById('pType').innerText = order.type;
+            
+            const tbody = document.getElementById('pItems');
+            tbody.innerHTML = '';
+            order.items.forEach(i => {
+                tbody.innerHTML += `<tr><td>${i.name} ${i.type==='import'?'(Imp)':''}</td><td style="text-align:right;">${i.price.toLocaleString()}</td></tr>`;
+            });
+
+            document.getElementById('pTotal').innerText = order.total.toLocaleString();
+            
+            const advSec = document.getElementById('pAdvanceSection');
+            if(order.type === 'Import Order') {
+                advSec.style.display = 'block';
+                document.getElementById('pAdvance').innerText = order.advance.toLocaleString();
+                document.getElementById('pBalance').innerText = order.balance.toLocaleString();
+            } else {
+                advSec.style.display = 'none';
+            }
+
+            document.getElementById('pNote').innerText = order.note;
+
+            window.print();
+        }
+
+    </script>
+</body>
+</html>
